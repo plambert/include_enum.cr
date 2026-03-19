@@ -67,10 +67,24 @@ module IncludeEnum
   # end
   # ```
   macro include_enum(enum_type, prefix = "", only = nil, except = nil)
+    {% resolved = enum_type.resolve? %}
+    {% if resolved == nil %}
+      {% raise "include_enum: `#{enum_type}` could not be resolved to a type" %}
+    {% elsif !(resolved < ::Enum) %}
+      {% if resolved.class? %}
+        {% raise "include_enum: `#{enum_type}` is not an Enum (it is a class)" %}
+      {% elsif resolved.struct? %}
+        {% raise "include_enum: `#{enum_type}` is not an Enum (it is a struct)" %}
+      {% elsif resolved.module? %}
+        {% raise "include_enum: `#{enum_type}` is not an Enum (it is a module)" %}
+      {% else %}
+        {% raise "include_enum: `#{enum_type}` is not an Enum" %}
+      {% end %}
+    {% end %}
     {% if only != nil && except != nil %}
       {% raise "include_enum: cannot use both `only` and `except` at the same time" %}
     {% end %}
-    {% for enum_value in enum_type.resolve?.constants %}
+    {% for enum_value in resolved.constants %}
       {% if only != nil %}
         {% if only.map(&.id).includes?(enum_value.id) %}
           {{ (prefix + enum_value.stringify).id }} = {{ enum_type.id }}::{{ enum_value.id }}
